@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.har
+*.pt
+.ecampus-audio-cache/
+.ecampus-segments/
+/build/
+/dist/
+/*.exe
+!/Spool.exe
+/ecampus-logo.ico
+/ecampus-logo.png

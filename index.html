@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="건국대 e캠퍼스 강의와 로컬 동영상·녹음을 검색 가능한 전사문으로 바꾸는 Windows 앱, Spool.">
+<meta name="color-scheme" content="light">
+<title>Spool · 강의를 읽을 수 있게</title>
+<link rel="icon" href="spool-logo.ico">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f7f6f0;
+  --ink: #1c2119;
+  --muted: #555a50;
+  --line: #dcded3;
+  --accent: #ddf1a5;
+  --dark: #232920;
+  --sans: 'Pretendard Variable', Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --mono: 'IBM Plex Mono', Consolas, monospace;
+  font: 16px/1.6 var(--sans);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+body { margin: 0; color: var(--ink); background: var(--paper); word-break: keep-all; overflow-wrap: break-word; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; }
+button { color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #627933; outline-offset: 4px; }
+h1, h2, h3, p { margin: 0; }
+.shell { width: min(1280px, calc(100% - 112px)); margin-inline: auto; }
+.top { position: sticky; z-index: 4; top: 0; background: #f7f6f0ec; backdrop-filter: blur(18px); border-bottom: 1px solid #dcded3c0; }
+.top .shell { min-height: 72px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font: 750 26px/1 'Segoe UI', var(--sans); letter-spacing: -.045em; }
+.brand img { width: 34px; height: 34px; object-fit: contain; }
+.site-nav { display: flex; gap: clamp(18px, 3vw, 38px); align-items: center; }
+.site-nav a { color: var(--muted); font-weight: 600; font-size: 14px; }
+.site-nav a:hover { color: var(--ink); }
+.button { width: fit-content; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border: 1px solid transparent; border-radius: 7px; background: var(--ink); color: white; font-size: 14px; font-weight: 720; white-space: nowrap; transition: background-color .18s ease, color .18s ease, border-color .18s ease; }
+.button:hover { background: #394533; }
+.button.secondary { color: var(--ink); background: transparent; border-color: #c7ccbf; }
+.button.secondary:hover { background: #edece3; }
+.top .button { justify-self: end; min-height: 38px; padding: 7px 15px; }
+.hero { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); align-items: center; gap: clamp(24px, 5.5vw, 90px); padding-block: clamp(42px, 7vw, 94px) 36px; }
+.hero h1 { font-size: clamp(45px, 5.65vw, 86px); line-height: 1.035; letter-spacing: -.075em; font-weight: 790; margin-block: 15px 22px; }
+.hero h1 span { display: block; color: #536444; }
+.eyebrow { color: var(--muted); font-size: 14px; font-weight: 650; letter-spacing: .005em; }
+.lede { color: var(--muted); max-width: 36ch; font-size: clamp(16px, 1.55vw, 19px); line-height: 1.68; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.hero-visual { min-height: clamp(370px, 37vw, 535px); position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: end; border-radius: 14px; margin: 0; background: #27281f; }
+.hero-visual > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 47%; z-index: -2; }
+.hero-visual::after { position: absolute; inset: 48% 0 0; background: linear-gradient(transparent, #12120fc0); content: ''; z-index: -1; }
+.hero-paper { margin: 18px; padding: 12px 16px; background: #f2f1e9; color: var(--ink); border: 1px solid #ffffffe0; border-radius: 8px; width: min(365px, calc(100% - 36px)); box-shadow: 0 6px 30px #0005; }
+.hero-paper .example-meta { display: flex; flex-wrap: wrap; gap: 5px 14px; justify-content: space-between; color: #50594b; font-size: 12px; font-weight: 650; }
+.timecode { font: 650 12px/1.4 var(--mono); color: #526339; font-variant-numeric: tabular-nums; }
+.hero-paper blockquote { margin: 5px 0 0; font-size: 14px; font-weight: 630; }
+.hero-facts { margin: 0; padding: 17px 0 21px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px clamp(14px, 4vw, 48px); list-style: none; border-top: 1px solid var(--line); }
+.hero-facts li { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 14px; }
+.hero-facts li::before { width: 6px; height: 6px; border-radius: 50%; background: #708253; content: ''; flex: none; }
+.demo-section { padding: clamp(65px, 9vw, 116px) 0; background: #e9eae1; border-block: 1px solid #dde0d3; }
+.section-heading { margin-bottom: 29px; }
+.section-heading h2, .download h2 { font-size: clamp(29px, 4.4vw, 56px); line-height: 1.13; font-weight: 770; letter-spacing: -.065em; }
+.section-heading p { margin-top: 10px; color: var(--muted); }
+.demo-shell { display: grid; grid-template-columns: minmax(0, .42fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 5vw, 74px); }
+.demo-shell .section-heading { margin: 0; }
+.screen { min-width: 0; overflow: hidden; color: #eaece4; background: #272c25; border: 1px solid #333c30; border-radius: 12px; box-shadow: 0 16px 45px #28332122; }
+.screen-head { padding: 10px clamp(12px, 2vw, 20px); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; border-bottom: 1px solid #454c41; background: #2d342b; }
+.screen-brand { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; }
+.screen-brand img { width: 24px; height: 24px; object-fit: contain; filter: grayscale(1) invert(1); }
+.tabs { position: relative; display: inline-flex; align-items: center; padding: 3px; border: 1px solid #4b5345; border-radius: 6px; background: #252b23; }
+.tabs span { position: absolute; top: 3px; left: 0; height: calc(100% - 6px); background: var(--accent); border-radius: 4px; transition: width .24s, transform .24s ease; }
+.tabs button { position: relative; z-index: 1; border: 0; background: none; padding: 5px 12px; border-radius: 5px; color: #d0d6cc; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.tabs [aria-selected="true"] { color: #252e20; }
+.screen-body { display: grid; grid-template-columns: minmax(132px, .33fr) minmax(0, 1fr); min-height: 274px; }
+.demo-side { border-right: 1px solid #454c41; padding: 17px 12px; background: #2b3129; font-size: 12px; color: #bfc7ba; }
+.demo-side strong { font-weight: 650; color: #bfc7ba; padding-inline: 7px; }
+.demo-side ol { padding: 0; margin: 8px 0 0; list-style: none; }
+.demo-side li { padding: 5px 7px; border-radius: 4px; }
+.demo-side li:first-child { color: white; background: #3d4738; }
+.demo-side li:not(:first-child) { padding-inline-start: 15px; }
+.panel { padding: clamp(16px, 3vw, 30px); }
+.panel:not([hidden]) { animation: enter .24s ease both; }
+.panel h3 { margin-bottom: 5px; font-size: 20px; font-weight: 730; letter-spacing: -.035em; }
+.panel p { color: #c1c8bc; margin-bottom: 12px; font-size: 14px; }
+.panel .button { min-height: 36px; padding: 7px 12px; background: var(--accent); color: #222a1a; font-size: 13px; }
+.panel .button:hover { background: #edf9cc; }
+.rows { list-style: none; margin: 0 0 15px; padding: 0; }
+.rows label { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #474e43; font-size: 13px; align-items: start; cursor: pointer; }
+.rows input { flex: none; margin: 3px 0 0; accent-color: var(--accent); }
+.rows label > span:first-of-type { flex: 1; }
+.rows time { flex: none; color: #bfccae; font: 12px/1.6 var(--mono); }
+.wave { display: flex; align-items: center; gap: 3px; height: 32px; }
+.wave i { display: block; width: 3px; height: var(--height); border-radius: 4px; background: #c8e592; opacity: .65; }
+.playing .wave i { animation: meter .46s ease-in-out var(--delay) 4 alternate; }
+@keyframes meter { to { transform: scaleY(.28); opacity: .3; } }
+.sample { margin: 7px 0 15px; padding: 8px 11px; min-height: 63px; border-left: 2px solid #b8cc93; background: #303930; }
+.sample .timecode { color: #d7ecaf; }
+.sample span { display: block; font-size: 14px; }
+.playing .sample span { animation: enter .4s both; }
+.playing .sample span + span { animation-delay: .19s; }
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+.sources { padding-block: clamp(58px, 8vw, 110px); }
+.sources-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.card { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: clamp(17px, 3vw, 33px); background: #fbfaf4; }
+.card h3 { margin-bottom: 7px; font-size: 23px; line-height: 1.18; letter-spacing: -.047em; }
+.card p { color: var(--muted); }
+.school-line { display: flex; flex-wrap: wrap; gap: 7px 16px; margin-top: 15px; font-size: 13px; font-weight: 650; }
+.school-line span { display: inline-flex; align-items: center; gap: 5px; }
+.school-line img { width: 21px; height: 21px; object-fit: contain; }
+.formats { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 5px; }
+.formats span { padding: 3px 7px; font: 12px/1.35 var(--mono); border: 1px solid #e1e4da; border-radius: 4px; color: #4b5443; }
+.download { margin-bottom: clamp(42px, 7vw, 82px); display: flex; gap: 20px; align-items: center; justify-content: space-between; border-radius: 13px; padding: clamp(23px, 5vw, 60px); background: var(--dark); color: #f5f5ed; }
+.download p { margin-top: 10px; color: #cbd1c4; font-size: 14px; }
+.download .button { background: var(--accent); color: #202a17; }
+.download .button:hover { background: #eefacc; }
+footer { border-top: 1px solid var(--line); }
+footer .shell { display: flex; justify-content: space-between; align-items: center; min-height: 73px; padding-block: 9px; }
+footer .brand { font-size: 19px; }
+footer .brand img { width: 25px; height: 25px; }
+footer .back { color: var(--muted); font-size: 14px; }
+.motion [data-reveal] { opacity: 0; transform: translateY(13px); transition: opacity .47s ease, transform .47s ease; }
+.motion [data-reveal].shown, .motion [data-reveal]:focus-within { opacity: 1; transform: none; }
+@media (max-width: 1000px) { .shell { width: calc(100% - 56px); } }
+@media (max-width: 810px) {
+  .hero, .demo-shell { grid-template-columns: minmax(0, 1fr); }
+  .hero { gap: 25px; padding-block: 40px 20px; }
+  .hero h1 { font-size: clamp(44px, 9vw, 68px); }
+  .hero-visual { min-height: clamp(290px, 59vw, 455px); }
+}
+@media (max-width: 560px) {
+  .shell { width: calc(100% - 32px); }
+  .top .shell { min-height: 59px; grid-template-columns: 1fr auto; gap: 8px; }
+  .site-nav { display: none; }
+  .top .brand { font-size: 24px; }
+  .top .brand img { width: 30px; height: 30px; }
+  .top .button { padding-inline: 12px; }
+  .hero { padding-top: 32px; }
+  .hero h1 { margin-block: 11px 15px; }
+  .actions { margin-top: 19px; }
+  .actions .button { padding-inline: 12px; }
+  .hero-visual { min-height: 270px; }
+  .hero-paper { margin: 11px; width: calc(100% - 22px); padding: 8px 11px; }
+  .hero-facts { gap: 8px 14px; }
+  .hero-facts li { font-size: 13px; }
+  .screen-body, .sources-grid { grid-template-columns: minmax(0, 1fr); }
+  .demo-side { display: none; }
+  .download { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .motion [data-reveal] { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body id="home">
+<header class="top">
+  <div class="shell">
+    <a class="brand" href="#home"><img src="spool-logo.png" alt="">Spool</a>
+    <nav class="site-nav" aria-label="주요 메뉴">
+      <a href="#demo">미리보기</a><a href="#sources">지원 범위</a><a href="#download">설치 안내</a>
+    </nav>
+    <a class="button" href="./Spool.exe" download>Windows 다운로드</a>
+  </div>
+</header>
+<main>
+  <div class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Windows용 강의 전사 앱</p>
+        <h1 id="hero-title">듣던 강의를<span>읽는 문서로.</span></h1>
+        <p class="lede">건국대 e캠퍼스 강의와 내 영상·녹음을 검색할 수 있는 전사문으로 저장하세요.</p>
+        <div class="actions"><a class="button" href="./Spool.exe" download>Windows 다운로드</a><a class="button secondary" href="#demo">미리 체험하기</a></div>
+      </div>
+      <figure class="hero-visual" aria-label="강의 전사문 예시">
+        <img src="spool-reel.webp" width="1536" height="1024" fetchpriority="high" alt="">
+        <figcaption class="hero-paper">
+          <div class="example-meta"><span>02주차 01차시 · 예시 전사문</span><time class="timecode">00:03:18</time></div>
+          <blockquote>“에너지 전환은 어떤 자원을, 언제, 어떻게 쓸지 정하는 일입니다.”</blockquote>
+        </figcaption>
+      </figure>
+    </section>
+    <ul class="hero-facts"><li>수업과 차시별 정리</li><li>내 PC에서 전사</li><li>Markdown · TXT · 자막</li></ul>
+  </div>
+  <section class="demo-section" id="demo" aria-labelledby="demo-title">
+    <div class="shell demo-shell">
+      <div class="section-heading" data-reveal>
+        <h2 id="demo-title">차시를 골라<br>전사문 열어보기</h2>
+        <p>예시 수업에서 차시를 선택하고, 전사문이 어떻게 저장되는지 확인해 보세요.</p>
+      </div>
+      <div class="screen" data-reveal>
+        <div class="screen-head">
+          <strong class="screen-brand"><img src="spool-logo.png" alt="">Spool · 예시 수업</strong>
+          <div class="tabs" role="tablist" aria-label="미리보기 단계">
+            <span id="indicator" aria-hidden="true"></span>
+            <button type="button" role="tab" id="tab-import" aria-controls="demo-import" aria-selected="true">불러오기</button>
+            <button type="button" role="tab" id="tab-text" aria-controls="demo-text" aria-selected="false" tabindex="-1">전사</button>
+            <button type="button" role="tab" id="tab-export" aria-controls="demo-export" aria-selected="false" tabindex="-1">내보내기</button>
+          </div>
+        </div>
+        <div class="screen-body">
+          <aside class="demo-side" aria-label="예시 수업">
+            <strong>수업</strong><ol><li>탄소와 에너지</li><li>01주차 01차시</li><li>02주차 01차시</li></ol>
+          </aside>
+          <div>
+            <section class="panel" role="tabpanel" id="demo-import" aria-labelledby="tab-import">
+              <h3>온라인강의</h3>
+              <ul class="rows">
+                <li><label><input type="radio" name="lesson" value="0"><span>01주차 01차시 · 에너지의 기초</span><time>12:08</time></label></li>
+                <li><label><input type="radio" name="lesson" value="1" checked><span>02주차 01차시 · 에너지 전환</span><time>23:16</time></label></li>
+              </ul>
+              <button class="button" id="example-start" type="button">예시 전사문 열기</button>
+            </section>
+            <section class="panel" role="tabpanel" id="demo-text" aria-labelledby="tab-text" hidden>
+              <h3 id="sample-title">차시 전사문</h3>
+              <div class="wave" aria-hidden="true"></div>
+              <div class="sample" id="sample">
+                <time class="timecode" id="sample-time"></time><span id="sample-text"></span>
+              </div>
+              <button class="button" id="replay" type="button">전사 애니메이션 다시 보기</button>
+            </section>
+            <section class="panel" role="tabpanel" id="demo-export" aria-labelledby="tab-export" hidden>
+              <h3>전사문 내보내기</h3>
+              <p>앱에서는 Markdown, TXT, SRT, VTT로 저장하거나 수업 전체를 ZIP으로 내보낼 수 있어요.</p>
+              <button class="button" id="sample-download" type="button">예시 Markdown 다운로드</button>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="shell sources" id="sources" aria-labelledby="sources-title">
+    <div class="section-heading" data-reveal><h2 id="sources-title">무엇을 전사할 수 있나요?</h2></div>
+    <div class="sources-grid" data-reveal>
+      <article class="card">
+        <h3>온라인 강의</h3><p>Chrome에서 e캠퍼스에 로그인해 수업의 차시 목록을 불러와요.</p>
+        <div class="school-line"><span><img src="konkuk-logo.png" alt="">건국대학교</span><span><img src="soongsil-logo.svg" alt="">숭실대학교 · 구현 예정</span></div>
+      </article>
+      <article class="card">
+        <h3>내 영상과 오디오</h3><p>여러 파일을 한 번에 추가하고, 설치한 Whisper 모델로 PC에서 전사해요.</p>
+        <div class="formats" aria-label="지원 형식 일부"><span>MP4</span><span>MP3</span><span>M4A</span><span>WAV</span></div>
+      </article>
+    </div>
+  </section>
+  <section class="shell download" id="download" data-reveal aria-labelledby="download-title">
+    <div><h2 id="download-title">Windows에서 Spool 열기</h2><p>PC에 설치된 Python과 FFmpeg를 사용해요. Whisper 모델은 앱 설정에서 받을 수 있어요.</p></div>
+    <a class="button" href="./Spool.exe" download>Windows 다운로드</a>
+  </section>
+</main>
+<footer><div class="shell">
+  <a class="brand" href="#home"><img src="spool-logo.png" alt="">Spool</a><a class="back" href="#home">페이지 상단</a>
+</div></footer>
+<script>
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.documentElement.classList.add('motion');
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('shown');
+      observer.unobserve(entry.target);
+    }
+  }, {threshold: .12});
+  document.querySelectorAll('[data-reveal]').forEach(element => observer.observe(element));
+}
+
+const examples = [
+  ['01주차 01차시 · 에너지의 기초', '00:01:24', '일을 할 수 있는 능력을 에너지라고 합니다.'],
+  ['02주차 01차시 · 에너지 전환', '00:03:18', '에너지 전환은 어떤 자원을, 언제, 어떻게 쓸지 정하는 일입니다.']
+];
+const selectedLesson = () => examples[Number(document.querySelector('input[name="lesson"]:checked').value)];
+const wave = document.querySelector('.wave');
+for (let column = 0; column < 30; column++) {
+  const bar = document.createElement('i');
+  bar.style.setProperty('--height', (5 + 22 * Math.abs(Math.sin(column * .39) * Math.sin(column * 1.1))) + 'px');
+  bar.style.setProperty('--delay', (column * -27) + 'ms');
+  wave.append(bar);
+}
+function replay() {
+  const [name, time, text] = selectedLesson();
+  document.querySelector('#sample-title').textContent = name;
+  document.querySelector('#sample-time').textContent = time;
+  document.querySelector('#sample-text').textContent = text;
+  const panel = document.querySelector('#demo-text');
+  panel.classList.remove('playing');
+  requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('playing')));
+}
+
+const tabs = Array.from(document.querySelectorAll('[role=tab]'));
+const indicator = document.querySelector('#indicator');
+function moveIndicator(tab) {
+  indicator.style.width = tab.offsetWidth + 'px';
+  indicator.style.transform = 'translateX(' + tab.offsetLeft + 'px)';
+}
+function activate(tab, focus = false) {
+  for (const button of tabs) {
+    const active = tab === button;
+    button.setAttribute('aria-selected', String(active));
+    button.tabIndex = active ? 0 : -1;
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+  }
+  moveIndicator(tab);
+  if (tab.id === 'tab-text') replay();
+  if (focus) tab.focus();
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => activate(tab));
+  tab.addEventListener('keydown', event => {
+    const direction = {ArrowRight: 1, ArrowLeft: -1}[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    activate(tabs[(index + direction + tabs.length) % tabs.length], true);
+  });
+});
+window.addEventListener('resize', () => moveIndicator(tabs.find(button => button.getAttribute('aria-selected') === 'true')));
+activate(tabs[0]);
+
+document.querySelector('#example-start').addEventListener('click', () => activate(tabs[1], true));
+document.querySelector('#replay').addEventListener('click', replay);
+document.querySelector('#sample-download').addEventListener('click', () => {
+  const [name, time, text] = selectedLesson();
+  const file = new Blob(['# ' + name + '\n\n## ' + time + '\n\n' + text + '\n'], {type: 'text/markdown;charset=utf-8'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'Spool 예시.md';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+</script>
+</body>
+</html>

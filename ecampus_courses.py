@@ -47,21 +47,28 @@ class CourseLibrary:
             draft.replace(self.path)
 
 
+def item_folder(folder, item):
+    week = item.get('week')
+    return folder / f'{week:02d}주차' if item.get('lms') == 'soongsil' and isinstance(week, int) and week > 0 else folder
+
+
 def available_formats(folder, item):
-    return [extension for extension in FORMATS if (folder / f'{item["stem"]}{extension}').is_file()]
+    directory = item_folder(folder, item)
+    formats = (item['material'],) if item.get('material') else FORMATS
+    return [extension for extension in formats if (directory / f'{item["stem"]}{extension}').is_file()]
 
 
-def archive_transcripts(course, target):
+def archive_course(course, target):
     folder = Path(course['folder'])
-    files = list(dict.fromkeys(folder / f'{item["stem"]}{extension}' for item in course['items']
+    files = list(dict.fromkeys(item_folder(folder, item) / f'{item["stem"]}{extension}' for item in course['items']
                                for extension in available_formats(folder, item)))
     if not files:
-        raise RuntimeError('이 수업에 내보낼 전사문이 아직 없습니다.')
+        raise RuntimeError('이 수업에 내보낼 파일이 아직 없습니다.')
     with TemporaryDirectory(prefix='.ecampus-zip-', dir=target.parent) as temporary:
         draft = Path(temporary) / target.name
         with ZipFile(draft, 'w', ZIP_DEFLATED) as archive:
             for path in files:
-                archive.write(path, arcname=path.name)
+                archive.write(path, arcname=path.relative_to(folder))
         try:
             draft.rename(target)
         except FileExistsError as error:

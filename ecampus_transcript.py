@@ -5,9 +5,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
-from ecampus_audio import NO_CONSOLE
-
-
+NO_CONSOLE = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 FORMATS = ('.md', '.txt', '.srt', '.vtt')
 MODELS = ('tiny', 'base', 'small', 'medium')
 MODEL_DIR = Path.home() / '.cache' / 'whisper'

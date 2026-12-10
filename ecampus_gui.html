@@ -161,6 +161,10 @@ dialog h2 { margin: 0 0 17px; font-size: 20px; font-weight: 700; letter-spacing:
 .field-row .control { width: 42px; }
 .dialog-footer { padding: 16px 24px 20px; display: flex; gap: 8px; background: var(--panel); border-top: 1px solid var(--line); }
 .dialog-footer button { flex: 1; }
+.control.danger { background: #a62f38; border-color: #a62f38; color: #fff; }
+.control.danger:hover:not(:disabled) { background: #892630; border-color: #892630; }
+#delete-path { overflow-wrap: anywhere; user-select: text; margin-bottom: 10px; }
+#delete-items { margin: 0; padding-left: 22px; }
 .notice { color: var(--error); margin: 12px 0 0; line-height: 1.5; }
 .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0; }
 .setting-row .control { min-width: 95px; }
@@ -213,7 +217,7 @@ dialog h2 { margin: 0 0 17px; font-size: 20px; font-weight: 700; letter-spacing:
     <main id="home" aria-label="새 전사">
       <div class="source-picker">
         <div class="source-tabs" role="group" aria-label="전사할 자료 선택">
-          <button class="source-tab" data-action="source" data-source="campus" aria-pressed="true"><i class="icon" data-icon="E7BE"></i>e캠퍼스</button>
+          <button class="source-tab" data-action="source" data-source="campus" aria-pressed="true"><i class="icon" data-icon="E7BE"></i><span id="campus-tab-label">e캠퍼스</span></button>
           <button class="source-tab" data-action="source" data-source="local" aria-pressed="false"><i class="icon" data-icon="E8B7"></i>로컬 파일</button>
         </div>
         <button class="source-target" data-action="add" id="source-target">
@@ -233,13 +237,14 @@ dialog h2 { margin: 0 0 17px; font-size: 20px; font-weight: 700; letter-spacing:
         <button class="control primary" id="queue-action"><i class="icon" data-icon="E768"></i>전사 시작</button>
         <button class="flat" data-action="retry" id="retry"><i class="icon" data-icon="E72C"></i>실패 다시 시도</button>
         <button class="flat" data-action="zip" id="zip-course"><i class="icon" data-icon="E896"></i>ZIP 내보내기</button>
+        <button class="flat" data-action="delete-mode" id="delete-mode" aria-pressed="false"><i class="icon" data-icon="E74D"></i><span id="delete-mode-label">삭제 선택</span></button>
         <button class="flat" data-menu="more" aria-label="전사 옵션"><i class="icon" data-icon="E712"></i></button>
       </div>
       <div class="workspace">
         <nav id="filters" aria-label="전사 상태">
           <div class="queue-tools">
             <input id="queue-search" type="search" placeholder="제목·주차 검색" aria-label="제목과 주차 검색">
-            <div class="queue-selection"><label class="select-visible"><input id="select-visible" type="checkbox">표시된 대기 항목 선택</label><button class="flat" id="clear-selection" data-action="clear-selection">전체 해제</button></div>
+            <div class="queue-selection"><label class="select-visible"><input id="select-visible" type="checkbox"><span id="select-visible-label">표시된 대기 항목 선택</span></label><button class="flat" id="clear-selection" data-action="clear-selection">전체 해제</button></div>
           </div>
           <div id="filter-buttons"></div>
         </nav>
@@ -258,7 +263,7 @@ dialog h2 { margin: 0 0 17px; font-size: 20px; font-weight: 700; letter-spacing:
     <div class="summary">
       <span class="source-symbol" aria-hidden="true"><img id="configure-logo" alt=""></span>
       <div><p class="summary-title" id="course">건국대학교 e캠퍼스</p><p class="summary-caption" id="scan-label">Chrome에서 로그인하고 전사할 과목을 여세요.</p>
-      <button class="control" id="connect" data-action="connect"><i class="icon" data-icon="E8A7"></i>e캠퍼스 열기</button></div>
+      <button class="control" id="connect" data-action="connect"><i class="icon" data-icon="E8A7"></i><span id="connect-label">e캠퍼스 열기</span></button></div>
     </div>
     <div class="field"><label for="pattern">파일 이름</label><input id="pattern" value="주차 차시 - 강의 제목.md" readonly></div>
     <div class="field"><label for="folder">저장 폴더</label><div class="field-row"><input id="folder" placeholder="다운로드\eCampus\과목명" readonly><button class="control" id="choose-folder" data-action="choose" aria-label="저장 폴더 선택"><i class="icon" data-icon="E838"></i></button></div></div>
@@ -278,6 +283,21 @@ dialog h2 { margin: 0 0 17px; font-size: 20px; font-weight: 700; letter-spacing:
       <div class="field"><label for="course-name">수업 이름</label><input id="course-name" maxlength="80" required></div>
     </div>
     <div class="dialog-footer"><button class="control primary" id="course-submit" type="submit">만들기</button><button class="control" data-action="cancel" type="button">취소</button></div>
+  </form>
+</dialog>
+<dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+  <form id="delete-form">
+    <div class="dialog-body">
+      <h2 id="delete-title">삭제 확인</h2>
+      <div class="field" id="delete-folder-field" hidden><label for="delete-folder">삭제할 폴더</label><select id="delete-folder"></select></div>
+      <p class="summary-caption" id="delete-path"></p>
+      <p class="summary-caption" id="delete-description"></p>
+      <ul class="summary-caption" id="delete-items" hidden></ul>
+    </div>
+    <div class="dialog-footer">
+      <button class="control" id="delete-cancel" data-action="cancel" type="button" autofocus>취소</button>
+      <button class="control danger" id="delete-confirm" type="submit">삭제</button>
+    </div>
   </form>
 </dialog>
 <dialog id="settings" aria-labelledby="settings-title">
@@ -331,11 +351,11 @@ const $ = id => document.getElementById(id);
 const glyph = code => String.fromCodePoint(parseInt(code, 16));
 const statuses = {
   all: ['전체', 'E8FD'], running: ['처리 중', 'E768'], queued: ['대기', 'E917'],
-  completed: ['완료', 'E73E'], failed: ['실패', 'E946']
+  completed: ['완료', 'E73E'], failed: ['실패', 'E946'], skipped: ['건너뜀', 'E893']
 };
 const schools = {
   konkuk: ['건국대학교', 'e캠퍼스 연동'],
-  soongsil: ['숭실대학교', '구현 예정']
+  soongsil: ['숭실대학교', 'LMS 주차학습 연동']
 };
 let state = { connected: false, busy: '', notice: '', course: '', weeks: 0, folder: '', items: [], scan_id: 0, extension: '.md', language: '', keep_audio: false, local: false, university: 'konkuk', active_course: null, courses: [], theme: 'dark', sidebar_open: true, model: 'base', models: {} };
 let screen = 'home';
@@ -349,8 +369,12 @@ let courseTreeKey = '';
 let editingCourse = null;
 let focusedLesson = null;
 let menuAnchor = null;
+let deleteMode = false;
+let deletion = null;
+let deletePending = false;
 const excluded = new Set();
 const expanded = new Set();
+const markedForDeletion = new Set();
 
 function addIcons(root) {
   root.querySelectorAll('[data-icon]').forEach(icon => {
@@ -433,9 +457,10 @@ function renderCourses() {
         button.dataset.id = lesson.id;
         button.dataset.course = course.id;
         button.dataset.ready = String(lesson.ready);
+        button.dataset.material = String(lesson.material);
         button.disabled = !lesson.ready && Boolean(state.busy) && !active;
         if (active && lesson.id === focusedLesson) button.setAttribute('aria-current', 'true');
-        button.title = `${lesson.name} · ${lesson.ready ? '전사문 열기' : '차시 보기'}`;
+        button.title = `${lesson.name} · ${lesson.ready ? (lesson.material ? '자료 열기' : '전사문 열기') : '항목 보기'}`;
         list.append(button);
       }
       group.append(list);
@@ -463,44 +488,56 @@ function renderNavigation() {
 
 function renderSource() {
   const campus = sourceMode === 'campus';
-  const planned = campus && state.university === 'soongsil';
+  const soongsil = state.university === 'soongsil';
   document.querySelectorAll('[data-source]').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.source === sourceMode)));
-  $('source-target').dataset.action = planned ? 'planned' : campus ? 'add' : 'import';
+  $('source-target').dataset.action = campus ? 'add' : 'import';
+  $('campus-tab-label').textContent = soongsil ? 'LMS 주차학습' : 'e캠퍼스';
   $('source-target').disabled = Boolean(state.busy);
   setLogo($('source-logo'), campus ? state.university : null);
-  $('source-title').textContent = planned ? '숭실대학교 LMS · 구현 예정' : campus ? 'e캠퍼스 강의 추가' : '오디오 또는 영상 선택';
-  $('source-description').textContent = planned ? '로컬 파일은 지금도 전사할 수 있어요.' : campus
-    ? '로그인 후 과목의 온라인강의 목록을 불러오세요.' : '여러 파일을 한 번에 추가할 수 있어요.';
+  $('source-title').textContent = campus ? (soongsil ? '숭실대 주차학습 추가' : 'e캠퍼스 강의 추가') : '오디오 또는 영상 선택';
+  $('source-description').textContent = campus
+    ? (soongsil ? '주차학습에 있는 강의 자료와 온라인강의를 가져오세요.' : '로그인 후 과목의 온라인강의 목록을 불러오세요.')
+    : '여러 파일을 한 번에 추가할 수 있어요.';
   $('source-language').textContent = $('settings-language').selectedOptions[0]?.textContent || '자동 감지';
 }
 
 function renderQueue() {
-  const counts = { all: state.items.length, running: 0, queued: 0, completed: 0, failed: 0 };
+  const counts = { all: state.items.length, running: 0, queued: 0, completed: 0, failed: 0, skipped: 0 };
   state.items.forEach(item => counts[item.status]++);
   const visible = matchingItems();
-  const visibleQueued = visible.filter(item => item.status === 'queued');
-  const checked = visibleQueued.filter(item => !excluded.has(item.id)).length;
+  const selectable = deleteMode ? visible : visible.filter(item => item.status === 'queued');
+  const checked = selectable.filter(item => deleteMode ? markedForDeletion.has(item.id) : !excluded.has(item.id)).length;
+  const selectedCount = deleteMode ? markedForDeletion.size : selectedIds().length;
   const selectVisible = $('select-visible');
-  selectVisible.disabled = Boolean(state.busy) || !visibleQueued.length;
-  selectVisible.checked = Boolean(visibleQueued.length) && checked === visibleQueued.length;
-  selectVisible.indeterminate = checked > 0 && checked < visibleQueued.length;
-  $('clear-selection').disabled = Boolean(state.busy) || !selectedIds().length;
+  selectVisible.disabled = Boolean(state.busy) || !selectable.length;
+  selectVisible.checked = Boolean(selectable.length) && checked === selectable.length;
+  selectVisible.indeterminate = checked > 0 && checked < selectable.length;
+  $('select-visible-label').textContent = deleteMode ? '표시된 항목 선택' : '표시된 대기 항목 선택';
+  $('clear-selection').disabled = Boolean(state.busy) || !selectedCount;
+  $('delete-mode').disabled = Boolean(state.busy) || !state.items.length;
+  $('delete-mode').setAttribute('aria-pressed', String(deleteMode));
+  $('delete-mode-label').textContent = deleteMode ? '삭제 선택 끝내기' : '삭제 선택';
   renderNavigation();
   $('zip-course').disabled = !state.courses.find(course => course.id === state.active_course)?.completed;
-  $('retry').disabled = !counts.failed || Boolean(state.busy);
-  const mainAction = state.busy === 'saving' ? ['stop', '남은 전사 중지', 'E71A'] : ['start', '전사 시작', 'E768'];
+  $('retry').disabled = !counts.failed || Boolean(state.busy) || deleteMode;
+  const mixed = state.items.some(item => item.lms === 'soongsil');
+  const mainAction = state.busy === 'saving' ? ['stop', '남은 작업 중지', 'E71A']
+    : deleteMode ? ['delete-selected', '선택 항목 삭제', 'E74D']
+    : ['start', mixed ? '저장 및 전사 시작' : '전사 시작', 'E768'];
   let button = $('queue-action');
-  if (button.dataset.action !== mainAction[0]) {
+  if (button.dataset.action !== mainAction[0] || button.dataset.label !== mainAction[1]) {
     const replacement = makeButton(...mainAction, 'control primary');
     replacement.id = 'queue-action';
+    replacement.dataset.label = mainAction[1];
     button.replaceWith(replacement);
     button = replacement;
   }
-  button.disabled = mainAction[0] === 'start' && (!selectedIds().length || Boolean(state.busy));
-  $('footer-summary').textContent = `완료 ${counts.completed} / ${counts.all} · 실패 ${counts.failed} · 선택 ${selectedIds().length}`;
+  button.disabled = mainAction[0] !== 'stop' && (!selectedCount || Boolean(state.busy));
+  button.classList.toggle('danger', deleteMode);
+  $('footer-summary').textContent = `완료 ${counts.completed} / ${counts.all} · 실패 ${counts.failed}${counts.skipped ? ` · 건너뜀 ${counts.skipped}` : ''} · ${deleteMode ? '삭제 선택' : '선택'} ${selectedCount}`;
   $('footer-notice').textContent = state.notice;
-  const key = JSON.stringify([filter, state.items, state.busy, state.active_course, state.university, $('queue-search').value, [...excluded], focusedLesson]);
+  const key = JSON.stringify([filter, state.items, state.busy, state.active_course, state.university, $('queue-search').value, [...excluded], focusedLesson, deleteMode, [...markedForDeletion]]);
   if (key === renderKey) return;
   renderKey = key;
 
@@ -515,6 +552,7 @@ function renderQueue() {
       $('filter-buttons').append(row);
     }
     row.setAttribute('aria-pressed', String(id === filter));
+    row.hidden = id === 'skipped' && !mixed && !counts.skipped;
     const count = row.querySelector('.count');
     count.textContent = counts[id];
     count.hidden = !counts[id];
@@ -528,10 +566,12 @@ function renderQueue() {
     const check = card.querySelector('.job-select');
     check.dataset.item = item.id;
     check.setAttribute('aria-label', `${item.file} 선택`);
-    check.checked = item.status === 'queued' && !excluded.has(item.id);
-    check.disabled = item.status !== 'queued' || Boolean(state.busy);
+    check.checked = deleteMode ? markedForDeletion.has(item.id) : item.status === 'queued' && !excluded.has(item.id);
+    check.disabled = (!deleteMode && item.status !== 'queued') || Boolean(state.busy);
     check.addEventListener('change', () => {
-      if (check.checked) excluded.delete(item.id); else excluded.add(item.id);
+      if (deleteMode) {
+        if (check.checked) markedForDeletion.add(item.id); else markedForDeletion.delete(item.id);
+      } else if (check.checked) excluded.delete(item.id); else excluded.add(item.id);
       renderQueue();
       document.querySelector(`input[data-item="${CSS.escape(item.id)}"]`)?.focus({preventScroll: true});
     });
@@ -548,7 +588,8 @@ function renderQueue() {
       actions.append(button);
     }
     if (item.status === 'completed') {
-      action('open-text', '전사문 열기', 'E8E5');
+      if (item.material) action('open-material', '자료 열기', 'E8E5');
+      else action('open-text', '전사문 열기', 'E8E5');
       action('folder', '폴더', 'E838');
     } else if (item.status === 'failed') {
       action('retry-item', '다시 시도', 'E72C', Boolean(state.busy));
@@ -563,21 +604,23 @@ function renderQueue() {
     : $('queue-search').value ? '검색에 맞는 항목이 없습니다.' : '이 상태의 항목이 없습니다.';
   $('empty').hidden = Boolean(cards.length);
   $('empty-actions').hidden = !state.active_course || Boolean(state.items.length);
-  $('empty-actions').querySelector('[data-action="add"]').hidden = state.university !== 'konkuk';
   $('empty-actions').querySelectorAll('button').forEach(button => { button.disabled = Boolean(state.busy); });
 }
 
 function renderDialog() {
   const local = state.local && !newCourse;
-  $('course').textContent = newCourse ? '건국대학교 e캠퍼스' : state.course;
+  const soongsil = state.university === 'soongsil';
+  $('course').textContent = newCourse ? (soongsil ? '숭실대학교 LMS' : '건국대학교 e캠퍼스') : state.course;
   $('scan-label').textContent = state.busy === 'scanning' ? '주차별 강의 목록을 읽고 있습니다…'
     : state.busy === 'opening' ? 'Chrome을 여는 중입니다…'
-    : newCourse ? 'Chrome에서 과목을 여세요. 과목 홈의 작은 ‘1주’를 누르면 차시 목록이 열립니다.'
+    : newCourse ? (soongsil ? 'Chrome에서 통합 로그인 → 마이페이지 → 과목 홈 바로가기 → 주차학습으로 이동하세요.'
+      : 'Chrome에서 과목을 여세요. 과목 홈의 작은 ‘1주’를 누르면 차시 목록이 열립니다.')
     : local ? `${state.items.length}개 파일` : `${state.weeks}개 주차 · ${state.items.length}개 차시`;
-  setLogo($('configure-logo'), local ? null : 'konkuk');
+  setLogo($('configure-logo'), local ? null : state.university);
   $('connect').hidden = local;
+  $('connect-label').textContent = soongsil ? '숭실대 LMS 열기' : 'e캠퍼스 열기';
   $('keep-setting').hidden = local;
-  $('pattern').value = `주차 차시 - 강의 제목${state.extension}`;
+  $('pattern').value = soongsil && !local ? '주차 폴더 안에 원본 자료와 전사문 저장' : `주차 차시 - 강의 제목${state.extension}`;
   for (const id of ['format', 'settings-format']) {
     $(id).value = state.extension;
     $(id).disabled = Boolean(state.busy);
@@ -615,7 +658,8 @@ function renderDialog() {
   const button = $('configure-action');
   button.disabled = Boolean(state.busy) || (newCourse ? !state.connected && !state.can_reopen : !selectedIds().length);
   button.dataset.action = newCourse ? 'scan' : 'start';
-  button.textContent = newCourse ? '강의 목록 불러오기' : '전사 시작';
+  button.textContent = newCourse ? (soongsil ? '주차학습 목록 불러오기' : '강의 목록 불러오기')
+    : soongsil && !local ? '저장 및 전사 시작' : '전사 시작';
   button.classList.toggle('primary', !newCourse);
   $('configure-close').textContent = newCourse ? '취소' : '대기열에서 차시 선택';
   renderSource();
@@ -629,6 +673,8 @@ function refresh() {
     state = await window.pywebview.api.snapshot();
     if (old.active_course !== state.active_course || old.scan_id !== state.scan_id) {
       excluded.clear();
+      markedForDeletion.clear();
+      deleteMode = false;
       filter = 'all';
       $('queue-search').value = '';
       focusedLesson = null;
@@ -664,6 +710,33 @@ function showDetails(title, description) {
   $('detail-title').textContent = title;
   $('detail-description').textContent = description;
   $('details').showModal();
+}
+
+function confirmDelete(courseId, ids = null) {
+  const course = state.courses.find(entry => entry.id === courseId);
+  if (!course || state.busy) return;
+  deletion = {course, ids};
+  $('delete-title').textContent = ids ? `${ids.length}개 항목 삭제` : '폴더 삭제';
+  $('delete-folder-field').hidden = Boolean(ids) || !course.week_folders.length;
+  const folders = $('delete-folder');
+  folders.replaceChildren(new Option('수업 폴더 전체', ''), ...course.week_folders.map(([week]) =>
+    new Option(`${String(week).padStart(2, '0')}주차 폴더`, String(week))));
+  const names = ids ? state.items.filter(item => ids.includes(item.id)).map(item => item.file) : [];
+  const lines = names.slice(0, 5);
+  if (names.length > 5) lines.push(`외 ${names.length - 5}개 항목`);
+  $('delete-items').replaceChildren(...lines.map(text => Object.assign(document.createElement('li'), {textContent: text})));
+  $('delete-items').hidden = !lines.length;
+  renderDeleteScope();
+  $('delete-dialog').showModal();
+}
+
+function renderDeleteScope() {
+  const {course, ids} = deletion;
+  const week = Number($('delete-folder').value);
+  $('delete-path').textContent = course.week_folders.find(([number]) => number === week)?.[1] || course.folder;
+  $('delete-description').textContent = ids ? '선택한 항목을 대기열에서 빼고 저장된 결과를 휴지통에 보냅니다.'
+    : week ? '이 주차의 항목과 폴더를 삭제합니다. 폴더 안의 파일은 휴지통에 보냅니다.'
+    : '수업을 보관함에서 빼고 폴더 전체를 휴지통에 보냅니다.';
 }
 
 function applyAppearance() {
@@ -718,10 +791,6 @@ async function copyTranscript() {
     if (!copied) { $('preview-notice').textContent = '전사문을 선택하여 복사해 주세요.'; return; }
   }
   $('preview-notice').textContent = '전사문을 클립보드에 복사했습니다.';
-}
-
-function planned() {
-  showDetails('숭실대학교 · 구현 예정', '숭실대학교 LMS 연동은 구현 예정입니다. 로컬 오디오와 영상은 전사할 수 있습니다.');
 }
 
 async function showTranscript(id, courseId = null) {
@@ -798,12 +867,20 @@ function openMenu(anchor) {
     const zip = makeButton('zip', 'ZIP 내보내기', 'E896', 'flat');
     zip.dataset.id = course.id;
     zip.disabled = !course.completed;
-    buttons = [rename, zip];
+    const remove = makeButton('delete-folder', '폴더 삭제…', 'E74D', 'flat');
+    remove.dataset.id = course.id;
+    remove.disabled = Boolean(state.busy);
+    buttons = [rename, zip, remove];
   } else {
-    buttons = [['add', 'e캠퍼스 강의 추가'], ['import', '로컬 파일 추가'], ['folder', '결과 폴더 열기'], ['settings', '설정']]
+    buttons = [['add', state.university === 'soongsil' ? '숭실대 주차학습 추가' : 'e캠퍼스 강의 추가'], ['import', '로컬 파일 추가'], ['folder', '결과 폴더 열기'], ['settings', '설정']]
       .map(([action, label]) => makeButton(action, label, '', 'flat'));
-    buttons[0].hidden = state.university !== 'konkuk';
     buttons[0].disabled = buttons[1].disabled = Boolean(state.busy);
+    if (state.active_course) {
+      const remove = makeButton('delete-folder', '폴더 삭제…', 'E74D', 'flat');
+      remove.dataset.id = state.active_course;
+      remove.disabled = Boolean(state.busy);
+      buttons.push(remove);
+    }
   }
   menu.replaceChildren(...buttons);
   menu.classList.add('open');
@@ -837,12 +914,17 @@ document.addEventListener('click', async event => {
         sourceMode = 'campus';
         renderNavigation();
         renderSource();
-        if (button.dataset.school === 'soongsil') planned();
       }
       break;
-    case 'planned': planned(); break;
     case 'new-course': editCourse(); break;
     case 'rename-course': editCourse(id); break;
+    case 'delete-folder': confirmDelete(id); break;
+    case 'delete-mode':
+      deleteMode = !deleteMode;
+      markedForDeletion.clear();
+      renderQueue();
+      break;
+    case 'delete-selected': confirmDelete(state.active_course, [...markedForDeletion]); break;
     case 'toggle-course':
       if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
       renderCourses();
@@ -851,7 +933,8 @@ document.addEventListener('click', async event => {
     case 'pick-course': await pickCourse(id); break;
     case 'lesson':
       if (button.dataset.ready === 'true') {
-        await showTranscript(id, button.dataset.course);
+        if (button.dataset.material === 'true') await invoke('open_result', id, button.dataset.course);
+        else await showTranscript(id, button.dataset.course);
       } else if (await pickCourse(button.dataset.course)) {
         filter = 'all';
         $('queue-search').value = '';
@@ -862,11 +945,10 @@ document.addEventListener('click', async event => {
       break;
     case 'zip': {
       const saved = await invoke('export_course', id || null);
-      if (saved) showDetails('ZIP 내보내기 완료', `전사문 파일 ${saved.count}개를 저장했습니다.\n${saved.path}`);
+      if (saved) showDetails('ZIP 내보내기 완료', `파일 ${saved.count}개를 저장했습니다.\n${saved.path}`);
       break;
     }
     case 'add':
-      if (state.university === 'soongsil') { planned(); break; }
       newCourse = true;
       renderDialog();
       $('configure').showModal();
@@ -882,7 +964,8 @@ document.addEventListener('click', async event => {
     case 'cancel': button.closest('dialog').close(); break;
     case 'filter': filter = button.dataset.filter; renderQueue(); break;
     case 'clear-selection':
-      state.items.filter(item => item.status === 'queued').forEach(item => excluded.add(item.id));
+      if (deleteMode) markedForDeletion.clear();
+      else state.items.filter(item => item.status === 'queued').forEach(item => excluded.add(item.id));
       renderQueue();
       break;
     case 'settings': $('settings').showModal(); break;
@@ -909,12 +992,15 @@ document.addEventListener('click', async event => {
       await invoke('retry', id || null);
       break;
     case 'stop': await invoke('stop'); break;
-    case 'folder': await invoke('open_result'); break;
+    case 'folder': await invoke('open_result', id || null, null, true); break;
+    case 'open-material': await invoke('open_result', id); break;
     case 'open-text': await showTranscript(id); break;
     case 'copy': await copyTranscript(); break;
     case 'choose': await invoke('choose_folder'); break;
     case 'help':
-      showDetails('사용 방법', 'Chrome에서 과목 홈을 열고 온라인강의 영역의 작은 1주 버튼을 누르세요. 차시와 학습하기 버튼이 보이면 앱에서 목록을 불러옵니다. 내 파일은 ‘로컬 파일 추가’로 바로 전사할 수 있습니다.');
+      showDetails('사용 방법', state.university === 'soongsil'
+        ? '숭실대 LMS를 열고 통합 로그인 → 마이페이지 → 과목 홈 바로가기 → 주차학습으로 이동하세요. 목록을 불러온 뒤 자료와 영상 전사를 같은 주차 폴더에 저장할 수 있습니다.'
+        : 'Chrome에서 과목 홈을 열고 온라인강의 영역의 작은 1주 버튼을 누르세요. 차시와 학습하기 버튼이 보이면 앱에서 목록을 불러옵니다. 내 파일은 ‘로컬 파일 추가’로 바로 전사할 수 있습니다.');
       break;
     case 'minimize': case 'maximize': case 'close': await invoke('window_action', button.dataset.action); break;
   }
@@ -940,10 +1026,38 @@ $('model').addEventListener('change', event => invoke('set_model', event.target.
 $('queue-search').addEventListener('input', renderQueue);
 $('select-visible').addEventListener('change', event => {
   matchingItems().forEach(item => {
-    if (item.status !== 'queued') return;
-    if (event.target.checked) excluded.delete(item.id); else excluded.add(item.id);
+    if (deleteMode) {
+      if (event.target.checked) markedForDeletion.add(item.id); else markedForDeletion.delete(item.id);
+    } else if (item.status === 'queued') {
+      if (event.target.checked) excluded.delete(item.id); else excluded.add(item.id);
+    }
   });
   renderQueue();
+});
+$('delete-folder').addEventListener('change', renderDeleteScope);
+$('delete-dialog').addEventListener('cancel', event => { if (deletePending) event.preventDefault(); });
+$('delete-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!deletion || deletePending) return;
+  const {course, ids} = deletion;
+  const week = Number($('delete-folder').value) || null;
+  deletePending = true;
+  $('delete-confirm').disabled = $('delete-cancel').disabled = $('delete-folder').disabled = true;
+  $('delete-confirm').textContent = '삭제 중…';
+  const result = await invoke('delete_results', course.id, course.folder, ids, week);
+  deletePending = false;
+  $('delete-confirm').disabled = $('delete-cancel').disabled = $('delete-folder').disabled = false;
+  $('delete-confirm').textContent = '삭제';
+  if (!result) return;
+  $('delete-dialog').close();
+  if (ids) {
+    deleteMode = false;
+    markedForDeletion.clear();
+    renderQueue();
+  }
+  const completed = result.folder_removed ? '폴더를 삭제했습니다.' : result.items || !result.warning
+    ? `${result.items}개 항목을 삭제했습니다.` : '삭제를 완료하지 못했습니다.';
+  showDetails(result.warning ? '삭제 결과' : '삭제 완료', result.warning ? `${completed}\n${result.warning}` : completed);
 });
 $('find-transcript').addEventListener('input', renderTranscript);
 $('transcript-export').addEventListener('change', async event => {

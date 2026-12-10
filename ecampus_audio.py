@@ -105,12 +105,13 @@ class Chrome:
         self.command('Page.addScriptToEvaluateOnNewDocument', source=source)
         self.js(source)
 
-    def select_course_tab(self):
-        pages = [page for page in self._pages() if course_path(page['url'])]
+    def select_course_tab(self, matches=None):
+        matches = matches or course_path
+        pages = [page for page in self._pages() if matches(page['url'])]
         if len(pages) == 1:
             self._attach(pages[0])
         elif len(pages) > 1:
-            raise RuntimeError('Chrome에 과목 탭이 여러 개 열려 있습니다. 전사할 과목의 온라인강의 탭을 열어 주세요.')
+            raise RuntimeError('Chrome에 과목 탭이 여러 개 열려 있습니다. 가져올 과목 탭만 열어 주세요.')
 
     def command(self, method, **params):
         try:
@@ -229,12 +230,13 @@ class Chrome:
         save_audio(ffmpeg, ffprobe, url, duration, output)
 
 
-def save_audio(ffmpeg, ffprobe, url, duration, output):
+def save_audio(ffmpeg, ffprobe, url, duration, output, normalize=False):
     with TemporaryDirectory(prefix='.ecampus-', dir=output.parent) as directory:
         temporary = Path(directory) / 'audio.m4a'
+        encoding = ['-c:a', 'aac', '-ar', '16000', '-ac', '1'] if normalize else ['-c:a', 'copy']
         process = subprocess.run([ffmpeg, '-nostdin', '-hide_banner', '-loglevel', 'warning',
                                   '-rw_timeout', '20000000', '-i', url,
-                                  '-map', '0:a:0', '-c:a', 'copy', str(temporary)],
+                                  '-map', '0:a:0', *encoding, str(temporary)],
                                  capture_output=True, text=True, errors='replace', timeout=900,
                                  creationflags=NO_CONSOLE)
         missing_segment = re.search(r'Failed to open segment|Error when loading .*segment', process.stderr, re.I)
@@ -246,8 +248,9 @@ def save_audio(ffmpeg, ffprobe, url, duration, output):
                                 '-of', 'default=noprint_wrappers=1:nokey=1', str(temporary)],
                                capture_output=True, text=True, check=True, timeout=30,
                                creationflags=NO_CONSOLE)
-        if float(probe.stdout.strip()) < duration - max(2, duration * 0.01):
-            raise RuntimeError('저장된 파일이 재생목록의 길이보다 짧습니다.')
+        actual = float(probe.stdout.strip())
+        if actual <= 0 or actual < duration - max(2, duration * 0.01):
+            raise RuntimeError('저장된 음성이 비어 있거나 강의 길이보다 짧습니다.')
         temporary.rename(output)
 
 

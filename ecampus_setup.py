@@ -11,6 +11,8 @@ import winreg
 
 
 ROOT = Path(__file__).resolve().parent
+# External Python searches the script directory or working directory before its own modules.
+APP_ROOT = ROOT / 'app' if getattr(sys, 'frozen', False) else ROOT
 LOCAL = Path(os.environ.get('LOCALAPPDATA') or Path.home())
 SETUP_DIR = LOCAL / 'Spool'
 RUNTIME = SETUP_DIR / 'runtime'
@@ -57,7 +59,7 @@ def start(args, **kwargs):
         # External Python and Winget need their own Windows DLLs.
         ctypes.windll.kernel32.SetDllDirectoryW(None)
     try:
-        return subprocess.Popen([str(arg) for arg in args], cwd=ROOT, env=environment(),
+        return subprocess.Popen([str(arg) for arg in args], cwd=APP_ROOT, env=environment(),
                                 stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW, **kwargs)
     finally:
         if frozen_dir:
@@ -165,7 +167,7 @@ def download(name, report):
 def open_app(on_ready):
     with TemporaryDirectory(prefix='spool-start-') as directory, LOG.open('ab') as log:
         ready = Path(directory) / 'ready'
-        with start([PYTHON, '-B', ROOT / 'ecampus_gui.pyw', '--launcher-ready', ready],
+        with start([PYTHON, '-B', APP_ROOT / 'ecampus_gui.pyw', '--launcher-ready', ready],
                    stdout=log, stderr=subprocess.STDOUT) as child:
             deadline = monotonic() + 45
             while not ready.is_file():
